@@ -71,3 +71,5 @@ Always treat client Wasm calculations as previews and recompute authoritative re
 ```sh
 SPINEL_ROOT=/path/to/spinel bin/check
 ```
+
+`rdoc --server` previews the API reference at http://localhost:4000 (RDoc 8.1 or later). The released one is at https://rubyspins.org/api/spin-bridge/.
