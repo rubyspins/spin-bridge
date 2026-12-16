@@ -1,0 +1,105 @@
+# Solid 2 + Civet component that renders immediately, lazy-loads the SpinBridge Wasm
+# module, and falls back to server-side pricing if Wasm fails or is blocked.
+# Only raw inputs (seats, unitCents) are sent to the server; server always recomputes.
+{ createSignal, createEffect, Show } from solid-js
+{ loadPricingBridge, type PricingBridge } from ../bridge/pricing.js
+
+export type QuoteResult = {
+  totalCents: number
+  discountCents: number
+  source: "wasm" | "server"
+}
+
+export type ServerQuoteFn = (seats: number, unitCents: number) => Promise<{ totalCents: number; discountCents: number }>
+
+export PricingDemo = (props: { fetchServerQuote?: ServerQuoteFn }) =>
+  [seats, setSeats] = createSignal "12"
+  [unitCents, setUnitCents] = createSignal "500"
+  [bridge, setBridge] = createSignal<PricingBridge | null> null
+  [mode, setMode] = createSignal<"loading" | "wasm" | "fallback"> "loading"
+  [quote, setQuote] = createSignal<QuoteResult | null> null
+  [error, setError] = createSignal<string | null> null
+
+  recompute = async (seatsRaw: string, unitRaw: string, activeBridge = bridge()) =>
+    s := Number seatsRaw
+    u := Number unitRaw
+    if not Number.isInteger(s) or not Number.isInteger(u)
+      setQuote null
+      setError "Enter whole numbers for seats and unit price."
+      return
+
+    if activeBridge
+      try
+        total := activeBridge.totalCents s, u
+        discount := activeBridge.discountCents s, u
+        setError null
+        setQuote { totalCents: total, discountCents: discount, source: "wasm" }
+      catch err
+        setQuote null
+        setError if err instanceof Error then err.message else "Invalid pricing input"
+    else if props.fetchServerQuote
+      try
+        res := await props.fetchServerQuote s, u
+        setError null
+        setQuote { totalCents: res.totalCents, discountCents: res.discountCents, source: "server" }
+      catch err
+        setQuote null
+        setError if err instanceof Error then err.message else "Server quote failed"
+
+  createEffect
+    () => 0
+    () =>
+      let active = yes
+      loadPricingBridge()
+        .then (loaded) =>
+          return unless active
+          setBridge loaded
+          setMode "wasm"
+          void recompute seats(), unitCents(), loaded
+        .catch () =>
+          return unless active
+          setMode "fallback"
+          void recompute seats(), unitCents(), null
+      () =>
+        active = no
+
+  <section .card aria-labelledby="pricing-heading">
+    <h2 #pricing-heading>Group pricing preview
+    <p .field-hint>
+      {if mode() is "wasm" then "Live Ruby Wasm preview (server verifies final total)." else if mode() is "fallback" then "Wasm unavailable; using server pricing." else "Loading Ruby Wasm preview..."}
+
+    <div .field>
+      <label for="pricing-seats">Seats
+      <input
+        #pricing-seats
+        type="text"
+        inputmode="numeric"
+        value=seats()
+        onInput={(e) =>
+          v := e.currentTarget.value
+          setSeats v
+          void recompute v, unitCents()
+        }
+      >
+
+    <div .field>
+      <label for="pricing-unit">Unit price (cents)
+      <input
+        #pricing-unit
+        type="text"
+        inputmode="numeric"
+        value=unitCents()
+        onInput={(e) =>
+          v := e.currentTarget.value
+          setUnitCents v
+          void recompute seats(), v
+        }
+      >
+
+    <Show when=quote()>
+      {(q) =>
+        <p .notice.notice--ok role="status" aria-live="polite">
+          Total: {q().totalCents} cents (discount: {q().discountCents} cents · {q().source})
+      }
+    <Show when=error()>
+      <p .notice.notice--error role="alert">Error: {error()}

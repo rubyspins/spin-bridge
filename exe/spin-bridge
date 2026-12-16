@@ -1,0 +1,103 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/spin_bridge"
+
+module SpinBridgeCLI
+  HELP = <<~TEXT
+    spin-bridge #{SpinBridge::VERSION}: compile shared Ruby logic to typed browser Wasm
+
+    Commands:
+      spin-bridge init [DIR] [--dry-run]
+        Scaffolds shared/pricing.rb and spin-bridge.json in DIR (default: .).
+        Refuses to overwrite existing files.
+
+      spin-bridge build [CONFIG] [--check]
+        Compiles the shared Ruby module declared in CONFIG (default: spin-bridge.json)
+        via Spinel + Emscripten into a Wasm module, typed ES module wrapper, .d.ts,
+        and freshness manifest. Stages outputs atomically so compile errors preserve
+        the previous build.
+        --check verifies outputs exist and match current source hashes (exit 1 if stale).
+
+      spin-bridge doctor
+        Checks SPINEL_ROOT, lib/wasm32-emscripten/libspinel_rt.a, and emcc independently
+        of server-native checks.
+
+      spin-bridge help
+      spin-bridge --version
+  TEXT
+
+  module_function
+
+  def main(argv)
+    cmd = argv.shift
+    case cmd
+    when "init"
+      run_init(argv)
+    when "build"
+      run_build(argv)
+    when "doctor"
+      run_doctor(argv)
+    when nil, "help", "-h", "--help"
+      print HELP
+      0
+    when "-v", "--version"
+      puts "spin-bridge #{SpinBridge::VERSION}"
+      0
+    else
+      warn "spin-bridge: unknown command #{cmd.inspect}"
+      warn HELP
+      2
+    end
+  end
+
+  def run_init(argv)
+    argv = argv.dup
+    dry = !argv.delete("--dry-run").nil?
+    return refuse("usage: spin-bridge init [DIR] [--dry-run]", 2) if argv.length > 1 || argv.any? { |a| a.start_with?("-") }
+
+    dir = argv.first || Dir.pwd
+    SpinBridge.init(dir, dry_run: dry)
+    0
+  rescue ArgumentError => e
+    refuse(e.message, 1)
+  end
+
+  def run_build(argv)
+    argv = argv.dup
+    check_only = !argv.delete("--check").nil?
+    return refuse("usage: spin-bridge build [CONFIG] [--check]", 2) if argv.length > 1 || argv.any? { |a| a.start_with?("-") }
+
+    config_path = argv.first || "spin-bridge.json"
+    if check_only
+      res = SpinBridge.check(config_path)
+      if res[:fresh]
+        puts "spin-bridge: outputs are current (#{res[:fingerprint]})"
+        return 0
+      else
+        warn "spin-bridge: outputs are stale (#{res[:reasons].join("; ")}): run spin-bridge build"
+        return 1
+      end
+    end
+
+    SpinBridge.build(config_path)
+    0
+  rescue SpinBridge::ConfigError, SpinBridge::BuildError => e
+    refuse(e.message, 1)
+  end
+
+  def run_doctor(argv)
+    return refuse("usage: spin-bridge doctor", 2) unless argv.empty?
+
+    ok, text = SpinBridge::Doctor.format(SpinBridge::Doctor.run)
+    puts text
+    ok ? 0 : 1
+  end
+
+  def refuse(message, status = 1)
+    warn "spin-bridge: #{message}"
+    status
+  end
+end
+
+exit SpinBridgeCLI.main(ARGV)

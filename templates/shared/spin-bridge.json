@@ -1,0 +1,28 @@
+{
+  "name": "pricing",
+  "entry": "shared/pricing.rb",
+  "out_dir": "frontend/src/bridge",
+  "exports": [
+    {
+      "module": "Pricing",
+      "method": "total_cents",
+      "js_name": "totalCents",
+      "args": [
+        { "name": "seats", "type": "int32" },
+        { "name": "unit_cents", "type": "int32" }
+      ],
+      "returns": "int32",
+      "batch": true
+    },
+    {
+      "module": "Pricing",
+      "method": "discount_cents",
+      "js_name": "discountCents",
+      "args": [
+        { "name": "seats", "type": "int32" },
+        { "name": "unit_cents", "type": "int32" }
+      ],
+      "returns": "int32"
+    }
+  ]
+}

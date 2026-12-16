@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+
+echo "== 1. CRuby unit & integration tests"
+ruby -Ilib test/spin_bridge_test.rb
+
+echo "== 2. Installed-gem packaging check (isolated GEM_HOME, path with spaces)"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/spin-bridge-check.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+
+gem build --quiet spin-bridge.gemspec -o "$WORK/spin-bridge.gem"
+export GEM_HOME="$WORK/gems"
+export GEM_PATH="$GEM_HOME:$(gem env gempath)"
+gem install --local --no-document --quiet "$WORK/spin-bridge.gem"
+
+ruby -e 'require "spin-bridge"; require "spin_bridge"; abort unless SpinBridge::VERSION == ::SpinBridge::VERSION'
+ruby -e 'require "spin_bridge"; require "spin-bridge"; abort unless SpinBridge::VERSION == ::SpinBridge::VERSION'
+
+SPACED="$WORK/my apps/demo"
+mkdir -p "$SPACED"
+"$GEM_HOME/bin/spin-bridge" init "$SPACED"
+test -f "$SPACED/spin-bridge.json"
+test -f "$SPACED/shared/pricing.rb"
+
+if [ -n "${SPINEL_ROOT:-}" ] && [ -x "$SPINEL_ROOT/bin/spinel" ]; then
+  echo "== 3. Spinel native compile check"
+  mkdir -p "$WORK/native"
+  "$SPINEL_ROOT/bin/spinel" -I "$ROOT/lib" "$ROOT/test/spinel_check.rb" -o "$WORK/native/spinel_check"
+  "$WORK/native/spinel_check"
+fi
+
+echo "spin-bridge check: all checks pass"
