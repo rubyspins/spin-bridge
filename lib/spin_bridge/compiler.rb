@@ -30,6 +30,7 @@ module SpinBridge
       root_real = File.realpath(@config.root)
       while (cur = queue.shift)
         next if visited[cur]
+
         visited[cur] = true
         content = File.read(cur, encoding: "UTF-8")
         content.scan(/^\s*require_relative\s+["']([^"']+)["']/) do |match|
@@ -37,8 +38,10 @@ module SpinBridge
           rel = "#{rel}.rb" unless rel.end_with?(".rb")
           candidate = File.expand_path(rel, File.dirname(cur))
           next unless File.file?(candidate)
+
           real = File.realpath(candidate)
           next unless real.start_with?("#{root_real}#{File::SEPARATOR}")
+
           queue << real
         end
       end
@@ -82,10 +85,10 @@ module SpinBridge
 
     def check_freshness
       manifest_path = File.join(@config.out_path, "#{@config.name}.manifest.json")
-      return {fresh: false, reasons: ["missing manifest #{manifest_path}"]} unless File.file?(manifest_path)
+      return { fresh: false, reasons: ["missing manifest #{manifest_path}"] } unless File.file?(manifest_path)
 
       missing = output_files.reject { |f| File.file?(File.join(@config.out_path, f)) }
-      return {fresh: false, reasons: ["missing outputs: #{missing.join(", ")}"]} unless missing.empty?
+      return { fresh: false, reasons: ["missing outputs: #{missing.join(", ")}"] } unless missing.empty?
 
       manifest = JSON.parse(File.read(manifest_path, encoding: "UTF-8"))
       current_hashes = input_hashes
@@ -99,9 +102,9 @@ module SpinBridge
         end
         reasons << (changed.empty? ? "bridge version or config changed" : "changed: #{changed.join(", ")}")
       end
-      {fresh: reasons.empty?, reasons: reasons, fingerprint: current_fp}
+      { fresh: reasons.empty?, reasons:, fingerprint: current_fp }
     rescue JSON::ParserError
-      {fresh: false, reasons: ["corrupt manifest #{manifest_path}"]}
+      { fresh: false, reasons: ["corrupt manifest #{manifest_path}"] }
     end
 
     # Builds into an isolated staging directory and atomically publishes outputs.
@@ -194,23 +197,22 @@ module SpinBridge
         end
 
         out.puts "spin-bridge: built #{p} (#{fp}) -> #{out_dir}"
-        {fingerprint: fp, out_dir: out_dir, files: output_files}
+        { fingerprint: fp, out_dir:, files: output_files }
       end
     end
 
     private
 
     def ensure_toolchain!
-      if @spinel_root.nil? || @spinel_root.empty?
-        raise BuildError, "SPINEL_ROOT is not set; run `spin-bridge doctor` for setup instructions"
-      end
+      raise BuildError, "SPINEL_ROOT is not set; run `spin-bridge doctor` for setup instructions" if @spinel_root.nil? || @spinel_root.empty?
+
       spinel_bin = File.join(@spinel_root, "bin", "spinel")
       raise BuildError, "missing #{spinel_bin}; run `spin-bridge doctor`" unless File.executable?(spinel_bin)
 
       em_rt = File.join(@spinel_root, "lib", "wasm32-emscripten", "libspinel_rt.a")
-      unless File.file?(em_rt)
-        raise BuildError, "missing #{em_rt}; run: make -C #{@spinel_root} emscripten-rt"
-      end
+      return if File.file?(em_rt)
+
+      raise BuildError, "missing #{em_rt}; run: make -C #{@spinel_root} emscripten-rt"
     end
 
     def run_cmd!(argv, label)
@@ -231,7 +233,7 @@ module SpinBridge
 
   def self.build(config_path = "spin-bridge.json", spinel_root: ENV["SPINEL_ROOT"], emcc: ENV["EMCC"] || "emcc", out: $stdout)
     cfg = Config.load(config_path)
-    Compiler.new(cfg, spinel_root: spinel_root, emcc: emcc).build(out: out)
+    Compiler.new(cfg, spinel_root:, emcc:).build(out:)
   end
 
   def self.check(config_path = "spin-bridge.json")
