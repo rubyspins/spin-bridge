@@ -1,0 +1,8 @@
+{
+  "parseOptions": {
+    "autoLet": true,
+    "coffeeBooleans": true,
+    "coffeeComment": true,
+    "solid": true
+  }
+}

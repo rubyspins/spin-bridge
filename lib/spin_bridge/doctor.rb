@@ -15,11 +15,11 @@ module SpinBridge
       spinel_bin = spinel_root && !spinel_root.empty? ? File.join(spinel_root, "bin", "spinel") : nil
       if spinel_bin && File.executable?(spinel_bin)
         ver, _, st = Open3.capture3(spinel_bin, "--version")
-        if st.success?
-          checks << Check.new(name: "spinel", ok: true, detail: ver.lines.first.to_s.strip)
-        else
-          checks << Check.new(name: "spinel", ok: false, detail: "failed to run #{spinel_bin}", fix: "rebuild Spinel at SPINEL_ROOT")
-        end
+        checks << if st.success?
+                    Check.new(name: "spinel", ok: true, detail: ver.lines.first.to_s.strip)
+                  else
+                    Check.new(name: "spinel", ok: false, detail: "failed to run #{spinel_bin}", fix: "rebuild Spinel at SPINEL_ROOT")
+                  end
       else
         checks << Check.new(
           name: "spinel",
@@ -42,11 +42,12 @@ module SpinBridge
       end
 
       em_out, _, em_st = Open3.capture3(emcc, "--version")
-      if em_st.success?
-        checks << Check.new(name: "emcc", ok: true, detail: em_out.lines.first.to_s.strip)
-      else
-        checks << Check.new(name: "emcc", ok: false, detail: "#{emcc} not found", fix: "install Emscripten (e.g. brew install emscripten) or set EMCC")
-      end
+      checks << if em_st.success?
+                  Check.new(name: "emcc", ok: true, detail: em_out.lines.first.to_s.strip)
+                else
+                  Check.new(name: "emcc", ok: false, detail: "#{emcc} not found",
+                    fix: "install Emscripten (e.g. brew install emscripten) or set EMCC")
+                end
 
       checks
     rescue Errno::ENOENT

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# bin/lint [-a | --todo]: the shared rules of Ruby Spins (github.com/rubyspins/spin-lint), and clint for the Civet template.
+# -a lets RuboCop fix what it safely can.
+cd "$(dirname "$0")/.." || exit
+status=0
+bundle exec spin-lint "$@" || status=1
+echo "== clint"
+npx --yes --package=civet-clint@0.9.1 clint check templates || status=1
+exit $status

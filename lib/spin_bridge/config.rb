@@ -7,25 +7,15 @@ module SpinBridge
   class ConfigError < StandardError; end
 
   ExportSpec = Struct.new(:ruby_module, :ruby_method, :js_name, :args, :returns, :batch, keyword_init: true) do
-    def ext_entry
-      "#{ruby_module}.#{ruby_method}"
-    end
+    def ext_entry = "#{ruby_module}.#{ruby_method}"
 
-    def spinel_c_symbol
-      "sp_#{ruby_module}_s_#{ruby_method}"
-    end
+    def spinel_c_symbol = "sp_#{ruby_module}_s_#{ruby_method}"
 
-    def c_export_name(prefix)
-      "#{prefix}_#{ruby_method}"
-    end
+    def c_export_name(prefix) = "#{prefix}_#{ruby_method}"
 
-    def c_batch_export_name(prefix)
-      "#{prefix}_batch_#{ruby_method}"
-    end
+    def c_batch_export_name(prefix) = "#{prefix}_batch_#{ruby_method}"
 
-    def js_batch_name
-      "batch#{js_name[0].upcase}#{js_name[1..]}"
-    end
+    def js_batch_name = "batch#{js_name[0].upcase}#{js_name[1..]}"
   end
 
   class Config
@@ -43,7 +33,7 @@ module SpinBridge
       raw = JSON.parse(File.read(config_path, encoding: "UTF-8"))
       raise ConfigError, "config must be a JSON object" unless raw.is_a?(Hash)
 
-      new(raw, root: File.dirname(config_path), config_path: config_path)
+      new(raw, root: File.dirname(config_path), config_path:)
     rescue JSON::ParserError => e
       raise ConfigError, "invalid JSON in #{path}: #{e.message}"
     end
@@ -72,27 +62,20 @@ module SpinBridge
         spec = parse_export(item)
         raise ConfigError, "duplicate export js_name: #{spec.js_name}" if seen_js[spec.js_name]
         raise ConfigError, "duplicate export ruby method: #{spec.ext_entry}" if seen_ext[spec.ext_entry]
+
         seen_js[spec.js_name] = true
         seen_ext[spec.ext_entry] = true
         spec
       end
     end
 
-    def entry_path
-      File.join(@root, @entry)
-    end
+    def entry_path = File.join(@root, @entry)
 
-    def out_path
-      File.join(@root, @out_dir)
-    end
+    def out_path = File.join(@root, @out_dir)
 
-    def init_c_name
-      "#{@name}_rt_init"
-    end
+    def init_c_name = "#{@name}_rt_init"
 
-    def camel_name
-      @name.split("_").map(&:capitalize).join
-    end
+    def camel_name = @name.split("_").map(&:capitalize).join
 
     private
 
@@ -101,6 +84,7 @@ module SpinBridge
       if s.empty? || s.start_with?("/") || s.start_with?("~") || s.include?("\\") || s.split("/").include?("..")
         raise ConfigError, "#{label} must be a safe project-relative path (got #{value.inspect})"
       end
+
       s
     end
 
@@ -117,30 +101,34 @@ module SpinBridge
 
       raw_args = item["args"]
       raise ConfigError, "export #{mod}.#{meth} args must be an array" unless raw_args.is_a?(Array)
+
       args = raw_args.map do |arg|
         raise ConfigError, "each arg in #{mod}.#{meth} must be {\"name\": ..., \"type\": ...}" unless arg.is_a?(Hash)
+
         aname = arg["name"].to_s
         atype = arg["type"].to_s
         raise ConfigError, "arg name must match #{METHOD_RE.inspect} (got #{aname.inspect})" unless METHOD_RE.match?(aname)
         raise ConfigError, "unsupported arg type #{atype.inspect} (supported: #{SUPPORTED_TYPES.join(", ")})" unless SUPPORTED_TYPES.include?(atype)
-        {name: aname, type: atype}
+
+        { name: aname, type: atype }
       end
 
       returns = item["returns"].to_s
-      raise ConfigError, "unsupported return type #{returns.inspect} (supported: #{SUPPORTED_TYPES.join(", ")})" unless SUPPORTED_TYPES.include?(returns)
+      unless SUPPORTED_TYPES.include?(returns)
+        raise ConfigError,
+          "unsupported return type #{returns.inspect} (supported: #{SUPPORTED_TYPES.join(", ")})"
+      end
 
       batch = !!item["batch"]
-      if batch && args.empty?
-        raise ConfigError, "batch export #{mod}.#{meth} requires at least one int32 argument"
-      end
+      raise ConfigError, "batch export #{mod}.#{meth} requires at least one int32 argument" if batch && args.empty?
 
       ExportSpec.new(
         ruby_module: mod,
         ruby_method: meth,
-        js_name: js_name,
-        args: args,
-        returns: returns,
-        batch: batch
+        js_name:,
+        args:,
+        returns:,
+        batch:
       )
     end
 

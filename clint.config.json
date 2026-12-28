@@ -1,0 +1,35 @@
+{
+  "preset": "default",
+  "civetConfig": "./civetconfig.json",
+  "rules": {
+    "style/prefer-word-operators": "error",
+    "style/prefer-concise-arrow": "error",
+    "style/no-mixed-interpolation": "error",
+    "style/no-trailing-semicolons": [
+      "error",
+      {
+        "verifyFunctionTails": true
+      }
+    ],
+    "style/prefer-hash-comments": "error",
+    "style/no-braced-arrow-body": "error",
+    "style/no-discarded-arrow-return": "error",
+    "style/prefer-implicit-block-call": "error",
+    "style/prefer-implicit-call-args": "error",
+    "style/prefer-implicit-arrow-arg": "error",
+    "style/prefer-ampersand-shorthand": "error",
+    "style/prefer-terse-imports": "error",
+    "style/prefer-unclosed-jsx": "error",
+    "style/prefer-jsx-shorthand": "error",
+    "style/prefer-bare-jsx-values": "error",
+    "style/prefer-jsx-attr-shorthand": "error",
+    "style/no-redundant-jsx-parens": "off",
+    "style/prefer-bare-assignment": "error",
+    "style/prefer-indented-blocks": "error",
+    "style/prefer-bare-for": "error",
+    "style/prefer-bare-conditions": "error",
+    "style/prefer-implicit-return": "error",
+    "style/prefer-indented-object": "error",
+    "style/no-trailing-commas": "error"
+  }
+}

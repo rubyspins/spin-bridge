@@ -25,7 +25,7 @@ class SpinBridgeTest < Minitest::Test
       File.write(bad_path, JSON.generate(
         "name" => "pricing",
         "entry" => "../secret.rb",
-        "exports" => [{"module" => "Pricing", "method" => "total_cents", "args" => [], "returns" => "int32"}]
+        "exports" => [{ "module" => "Pricing", "method" => "total_cents", "args" => [], "returns" => "int32" }]
       ))
       err = assert_raises(SpinBridge::ConfigError) { SpinBridge::Config.load(bad_path) }
       assert_includes err.message, "safe project-relative path"
@@ -34,7 +34,7 @@ class SpinBridgeTest < Minitest::Test
       File.write(bad_type, JSON.generate(
         "name" => "pricing",
         "entry" => "shared/pricing.rb",
-        "exports" => [{"module" => "Pricing", "method" => "total_cents", "args" => [{"name" => "x", "type" => "float64"}], "returns" => "int32"}]
+        "exports" => [{ "module" => "Pricing", "method" => "total_cents", "args" => [{ "name" => "x", "type" => "float64" }], "returns" => "int32" }]
       ))
       err2 = assert_raises(SpinBridge::ConfigError) { SpinBridge::Config.load(bad_type) }
       assert_includes err2.message, "unsupported arg type"
@@ -51,7 +51,7 @@ class SpinBridgeTest < Minitest::Test
           {
             "module" => "Pricing",
             "method" => "total_cents",
-            "args" => [{"name" => "seats", "type" => "int32"}, {"name" => "unit_cents", "type" => "int32"}],
+            "args" => [{ "name" => "seats", "type" => "int32" }, { "name" => "unit_cents", "type" => "int32" }],
             "returns" => "int32",
             "batch" => true
           }
@@ -86,7 +86,7 @@ class SpinBridgeTest < Minitest::Test
       assert_includes out, "would create"
       refute File.exist?(File.join(tmp, "spin-bridge.json"))
 
-      out2, err2, st2 = Open3.capture3("ruby", BIN, "init", tmp)
+      _, err2, st2 = Open3.capture3("ruby", BIN, "init", tmp)
       assert_equal 0, st2.exitstatus, err2
       assert File.file?(File.join(tmp, "spin-bridge.json"))
       assert File.file?(File.join(tmp, "shared/pricing.rb"))
@@ -109,7 +109,11 @@ class SpinBridgeTest < Minitest::Test
   def test_end_to_end_build_check_staleness_rollback_and_node_execution
     spinel_root = ENV["SPINEL_ROOT"]
     skip "SPINEL_ROOT with emscripten-rt not set" unless spinel_root && File.file?(File.join(spinel_root, "lib/wasm32-emscripten/libspinel_rt.a"))
-    _, _, em_st = Open3.capture3("emcc", "--version") rescue [nil, nil, nil]
+    _, _, em_st = begin
+      Open3.capture3("emcc", "--version")
+    rescue StandardError
+      [nil, nil, nil]
+    end
     skip "emcc not installed" unless em_st&.success?
 
     Dir.mktmpdir do |tmp|
