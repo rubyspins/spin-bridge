@@ -13,7 +13,8 @@ trap 'rm -rf "$WORK"' EXIT
 
 gem build --quiet spin-bridge.gemspec -o "$WORK/spin-bridge.gem"
 export GEM_HOME="$WORK/gems"
-export GEM_PATH="$GEM_HOME:$(gem env gempath)"
+GEM_PATH="$GEM_HOME:$(gem env gempath)"
+export GEM_PATH
 gem install --local --no-document --quiet "$WORK/spin-bridge.gem"
 
 ruby -e 'require "spin-bridge"; require "spin_bridge"; abort unless SpinBridge::VERSION == ::SpinBridge::VERSION'

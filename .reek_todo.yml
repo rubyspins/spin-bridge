@@ -1,0 +1,9 @@
+# What reek found when spin-lint was added. Written by spin-lint --todo: fix and remove, don't add.
+detectors:
+  BooleanParameter:
+    exclude:
+    - SpinBridge#self.init
+    - SpinBridge::Scaffold#init
+  MissingSafeMethod:
+    exclude:
+    - SpinBridge::Compiler

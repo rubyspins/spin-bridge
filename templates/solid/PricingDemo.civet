@@ -4,11 +4,10 @@
 { createSignal, createEffect, Show } from solid-js
 { loadPricingBridge, type PricingBridge } from ../bridge/pricing.js
 
-export type QuoteResult = {
+export type QuoteResult =
   totalCents: number
   discountCents: number
   source: "wasm" | "server"
-}
 
 export type ServerQuoteFn = (seats: number, unitCents: number) => Promise<{ totalCents: number; discountCents: number }>
 
@@ -47,20 +46,20 @@ export PricingDemo = (props: { fetchServerQuote?: ServerQuoteFn }) =>
         setError if err instanceof Error then err.message else "Server quote failed"
 
   createEffect
-    () => 0
-    () =>
-      let active = yes
+    => 0
+    =>
+      active = yes
       loadPricingBridge()
         .then (loaded) =>
           return unless active
           setBridge loaded
           setMode "wasm"
           void recompute seats(), unitCents(), loaded
-        .catch () =>
+        .catch =>
           return unless active
           setMode "fallback"
           void recompute seats(), unitCents(), null
-      () =>
+      =>
         active = no
 
   <section .card aria-labelledby="pricing-heading">
