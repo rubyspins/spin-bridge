@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "spin_bridge"
 
 raise "bad version" unless SpinBridge::VERSION.is_a?(String) && !SpinBridge::VERSION.empty?
