@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # Shared business logic compiled identically for CRuby, native Spinel, and browser Wasm.
 # Uses integer cents bounded for wasm32 signed 32-bit integers.
 # Group rule: 10+ seats receive a 10% discount, rounding total down to whole cents.
