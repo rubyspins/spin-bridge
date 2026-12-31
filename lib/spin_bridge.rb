@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require_relative "spin_bridge/version"
 
 if RUBY_ENGINE != "spinel"
